@@ -66,7 +66,7 @@ if (!fs.existsSync(path.join(root, 'public', '_redirects'))) {
   errors.push('Missing public/_redirects.');
 }
 
-// 4. Scan /functions for Node-only imports
+// 4. Scan /functions and shared server/apiHandler.ts + server/dbTypes.ts + server/crypto.ts for Node-only imports
 function walkFiles(dir) {
   const out = [];
   if (!fs.existsSync(dir)) return out;
@@ -87,10 +87,23 @@ for (const file of fnFiles) {
   }
 }
 
-// 5. Check shared server/crypto.ts imported by functions
-const cryptoFile = read('server/crypto.ts');
-if (cryptoFile && (/from\s+['"]node:/.test(cryptoFile) || /require\s*\(\s*['"]node:/.test(cryptoFile))) {
-  errors.push('server/crypto.ts (imported by Pages Functions) must not import any node: module.');
+// 5. Check shared backend modules imported by BOTH Pages Functions & Vercel
+for (const shared of ['server/crypto.ts', 'server/dbTypes.ts', 'server/apiHandler.ts']) {
+  const txt = read(shared);
+  if (txt && (/from\s+['"]node:/.test(txt) || /require\s*\(\s*['"]node:/.test(txt))) {
+    errors.push(`${shared} (shared by Cloudflare & Vercel) must not import any node: module.`);
+  }
+}
+
+// 5b. Check Vercel deployment files
+if (!fs.existsSync(path.join(root, 'vercel.json'))) {
+  warnings.push('Missing vercel.json (needed for Vercel deployment at hilodude.vercel.app).');
+}
+const vercelApi = read('api/[...path].ts');
+if (!vercelApi) {
+  warnings.push('Missing api/[...path].ts for Vercel serverless backend.');
+} else if (/cloudflare|d1_databases|env\.DB/.test(vercelApi) && !/TURSO_DATABASE_URL/.test(vercelApi)) {
+  errors.push('api/[...path].ts must not import Cloudflare-only code.');
 }
 
 // 6. Check schema.sql has zero SQL comments / PRAGMA / transactions

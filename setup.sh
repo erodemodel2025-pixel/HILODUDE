@@ -2,7 +2,7 @@
 set -euo pipefail
 
 echo ""
-echo "=== SpeakUp Interview Academy - macOS/Linux Setup ==="
+echo "=== HILODUDE - macOS/Linux Setup ==="
 echo ""
 
 load_nvm() {

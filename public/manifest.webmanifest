@@ -1,0 +1,16 @@
+{
+  "name": "HILODUDE",
+  "short_name": "HILODUDE",
+  "description": "Say hi to your next interview.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F8FC",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%234F46E5%22/><text x=%2250%25%22 y=%2268%25%22 font-size=%2260%22 text-anchor=%22middle%22>👋</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

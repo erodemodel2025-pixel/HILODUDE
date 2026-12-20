@@ -28,15 +28,20 @@ export interface MeResponse {
 
 export interface HealthResponse {
   ok: boolean;
-  dbBound: boolean;
+  platform?: 'vercel' | 'cloudflare' | 'local';
+  dbConfigured?: boolean;
+  dbBound?: boolean;
   dbReachable: boolean;
   tables: string[];
   secrets: {
     GEMINI_API_KEY: boolean;
     AUTH_SECRET: boolean;
     ADMIN_PASSCODE: boolean;
+    TURSO_DATABASE_URL?: boolean;
+    TURSO_AUTH_TOKEN?: boolean;
   };
   version: string;
+  apiMissing?: boolean;
 }
 
 export interface AuthContinueResponse {
@@ -56,8 +61,8 @@ export interface AdminOverviewResponse {
   settings: AppSettings;
 }
 
-const TOKEN_STORAGE_KEY = 'speakup_token';
-const OFFLINE_QUEUE_KEY = 'speakup_offline_queue_v2';
+const TOKEN_STORAGE_KEY = 'hilodude_token';
+const OFFLINE_QUEUE_KEY = 'hilodude_offline_queue_v2';
 
 // Hybrid session token: kept in memory AND persisted to localStorage (try/catch for restricted iframes)
 let memoryToken: string | null = null;

@@ -26,7 +26,7 @@ const isDev = Boolean(import.meta.env?.DEV);
 function debugLog(event: string, detail?: unknown) {
   if (isDev) {
     // eslint-disable-next-line no-console
-    console.debug(`[SpeakUp Auth] ${event}`, detail ?? '');
+    console.debug(`[HILODUDE Auth] ${event}`, detail ?? '');
   }
 }
 
@@ -102,7 +102,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
 function readTheme(): 'light' | 'dark' {
   try {
-    const saved = localStorage.getItem('speakup_theme_v2');
+    const saved = localStorage.getItem('hilodude_theme_v2');
     if (saved === 'dark' || saved === 'light') return saved;
   } catch {
     // ignore
@@ -114,7 +114,7 @@ function applyThemeDom(theme: 'light' | 'dark'): void {
   if (typeof document === 'undefined') return;
   document.documentElement.classList.toggle('dark', theme === 'dark');
   try {
-    localStorage.setItem('speakup_theme_v2', theme);
+    localStorage.setItem('hilodude_theme_v2', theme);
   } catch {
     // ignore
   }
@@ -150,17 +150,45 @@ export const useAppStore = create<AppState>((set, get) => ({
   async checkServerHealth() {
     try {
       const h = await DataService.health();
-      const hasBindingIssue = h.dbBound === false || h.dbReachable === false;
-      const hasSecretIssue =
+      const isVercel = h.platform === 'vercel';
+      const hasDbIssue = h.dbConfigured === false || h.dbBound === false || h.dbReachable === false;
+      const hasCoreSecretIssue =
         h.secrets &&
         (!h.secrets.GEMINI_API_KEY || !h.secrets.AUTH_SECRET || !h.secrets.ADMIN_PASSCODE);
-      if (hasBindingIssue || hasSecretIssue) {
+      const hasTursoIssue =
+        isVercel &&
+        h.secrets &&
+        (!h.secrets.TURSO_DATABASE_URL || !h.secrets.TURSO_AUTH_TOKEN);
+      if (hasDbIssue || hasCoreSecretIssue || hasTursoIssue) {
         set({ serverSetupIssue: h });
         return false;
       }
       set({ serverSetupIssue: null });
       return true;
-    } catch {
+    } catch (err) {
+      const status = (err as { status?: number })?.status;
+      if (status === 404) {
+        set({
+          serverSetupIssue: {
+            ok: false,
+            platform: 'vercel',
+            dbConfigured: false,
+            dbBound: false,
+            dbReachable: false,
+            tables: [],
+            apiMissing: true,
+            secrets: {
+              GEMINI_API_KEY: false,
+              AUTH_SECRET: false,
+              ADMIN_PASSCODE: false,
+              TURSO_DATABASE_URL: false,
+              TURSO_AUTH_TOKEN: false,
+            },
+            version: '2.0.0',
+          },
+        });
+        return false;
+      }
       // Transient network error — don't falsely lock into setup helper
       return true;
     }

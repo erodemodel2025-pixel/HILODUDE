@@ -17,6 +17,7 @@ import { useAppStore } from '@/src/store/useAppStore';
 import { BUDDY_LIST, INSTITUTE_GOALS, LEVEL_META } from '@/src/constants/config';
 import { xpIntoLevel } from '@/src/utils/helpers';
 import { BuddyAvatar } from '@/src/components/Avatar/BuddyAvatar';
+import { HilodudeLogo } from '@/src/components/Brand/HilodudeLogo';
 import { DataService } from '@/src/services/DataService';
 
 const NAV_ITEMS: Array<{ route: AppRoute; label: string; icon: typeof Home }> = [
@@ -70,13 +71,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setRoute('home')}
             className="flex items-center gap-2.5 text-left group shrink-0"
           >
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <Mic className="w-5 h-5" />
-            </div>
-            <div className="leading-tight hidden sm:block">
-              <span className="font-display font-bold text-base tracking-tight block">SpeakUp</span>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Interview Academy</span>
-            </div>
+            <HilodudeLogo size="sm" className="hidden sm:inline-flex" showTagline />
+            <HilodudeLogo size="sm" className="sm:hidden" />
           </button>
 
           {/* Desktop 4-item navigation */}

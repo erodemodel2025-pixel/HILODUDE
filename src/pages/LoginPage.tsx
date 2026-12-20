@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Delete, Loader2, Lock, Mic, ShieldCheck, X } from 'lucide-react';
+import { Delete, Loader2, Lock, ShieldCheck, X } from 'lucide-react';
 import { DataService } from '@/src/services/DataService';
 import { useAppStore } from '@/src/store/useAppStore';
+import { HilodudeLogo } from '@/src/components/Brand/HilodudeLogo';
 
 const isDev = Boolean(import.meta.env?.DEV);
 
@@ -51,7 +52,7 @@ export function LoginPage() {
       const res = await DataService.continueAuth(trimmed, pin);
       if (isDev) {
         // eslint-disable-next-line no-console
-        console.debug('[SpeakUp Auth] login response received', {
+        console.debug('[HILODUDE Auth] login response received', {
           ok: res.ok,
           hasToken: Boolean(res.token),
           isNewUser: res.isNewUser,
@@ -120,13 +121,11 @@ export function LoginPage() {
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[28px] shadow-[0_24px_60px_rgba(15,23,42,0.1)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)] border border-slate-200/80 dark:border-slate-800 p-7 sm:p-9">
           <div className="flex flex-col items-center text-center mb-7">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/25 mb-4">
-              <Mic className="w-8 h-8" />
-            </div>
-            <h1 className="font-display font-bold text-3xl tracking-tight text-slate-900 dark:text-white">
-              SpeakUp Academy
-            </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-1.5">
+            <HilodudeLogo size="lg" className="mb-3" />
+            <p className="font-display font-semibold text-base text-indigo-600 dark:text-indigo-400">
+              Say hi to your next interview.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
               Enter your name and 4-digit PIN to begin or continue.
             </p>
           </div>

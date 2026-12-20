@@ -177,11 +177,11 @@ export function AdminPage() {
       <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 h-16 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-6 h-6 text-indigo-600" />
-          <span className="font-display font-bold text-lg">Teacher / Admin Console</span>
+          <span className="font-display font-bold text-lg">HILODUDE Admin Console</span>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => downloadJson('speakup-export.json', data)}
+            onClick={() => downloadJson('hilodude-export.json', data)}
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold"
           >
             <Download className="w-3.5 h-3.5" /> JSON
@@ -189,7 +189,7 @@ export function AdminPage() {
           <button
             onClick={() =>
               downloadCsv(
-                'speakup-students.csv',
+                'hilodude-students.csv',
                 ['Name', 'Level', 'Goal', 'XP', 'Streak'],
                 data.users.map((u) => [u.displayName, u.level, u.goal, u.xp, u.streak])
               )

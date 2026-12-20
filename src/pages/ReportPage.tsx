@@ -21,6 +21,7 @@ import {
 import { useAppStore } from '@/src/store/useAppStore';
 import { BUDDIES } from '@/src/constants/config';
 import { BuddyAvatar } from '@/src/components/Avatar/BuddyAvatar';
+import { HilodudeLogo } from '@/src/components/Brand/HilodudeLogo';
 import { PdfService } from '@/src/services/PdfService';
 import { DataService } from '@/src/services/DataService';
 import { SpeechService } from '@/src/services/SpeechService';
@@ -84,6 +85,9 @@ export function ReportPage() {
       {/* Hero Overall Score + Buddy */}
       <section className="print-card rounded-[28px] bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-7 sm:p-9 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="text-center sm:text-left space-y-2 max-w-xl">
+          <div className="flex justify-center sm:justify-start mb-1">
+            <HilodudeLogo size="sm" inverted />
+          </div>
           <p className="text-indigo-200 text-sm font-semibold">
             {r.goal} · {r.topicType === 'subject' ? r.subject : r.topicType.toUpperCase()} · {formatShortDate(r.createdAt)}
           </p>

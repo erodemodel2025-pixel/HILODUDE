@@ -1,7 +1,8 @@
 {
-  "name": "react-example",
+  "name": "hilodude",
+  "description": "HILODUDE — Say hi to your next interview. English learning and formal mock interview practice platform.",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -16,15 +17,17 @@
     "check:deploy": "node scripts/check-deploy.mjs",
     "db:init:remote": "wrangler d1 execute hilodude --remote --file=./schema.sql",
     "db:init:local": "wrangler d1 execute hilodude --local --file=./schema.sql",
-    "deploy": "npm run build && wrangler pages deploy dist --project-name=speakup",
+    "deploy": "npm run build && wrangler pages deploy dist --project-name=hilodude-app",
     "setup": "node scripts/setup.mjs",
     "clean": "rm -rf dist server.js"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@libsql/client": "^0.18.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/canvas-confetti": "^1.9.0",
     "@types/ws": "^8.18.2",
+    "@vercel/node": "^42.0.1",
     "@vitejs/plugin-react": "^6.1.1",
     "canvas-confetti": "^1.9.4",
     "dotenv": "^17.2.3",

@@ -63,11 +63,11 @@ export function HomePage() {
             <div>
               <p className="text-indigo-200 text-sm font-semibold mb-1">
                 {user.lastPracticeAt
-                  ? `Welcome back, ${user.displayName}! Last time you practised ${formatRelativeDate(user.lastPracticeAt)}.`
-                  : `Welcome, ${user.displayName}! Ready for your first practice?`}
+                  ? `Welcome back to HILODUDE, ${user.displayName}! Last time you practised ${formatRelativeDate(user.lastPracticeAt)}.`
+                  : `Welcome to HILODUDE, ${user.displayName}! Say hi to your next interview.`}
               </p>
               <h1 className="font-display font-bold text-3xl sm:text-4xl tracking-tight leading-tight">
-                {isKids ? 'Let’s practise talking today!' : 'Step into your formal interview room.'}
+                {isKids ? 'Let’s practise talking today!' : 'Say hi to your next interview.'}
               </h1>
             </div>
             <p className="text-indigo-100/90 text-base sm:text-lg">

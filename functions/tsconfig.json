@@ -9,5 +9,10 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["./**/*.ts", "../server/crypto.ts"]
+  "include": [
+    "./**/*.ts",
+    "../server/crypto.ts",
+    "../server/dbTypes.ts",
+    "../server/apiHandler.ts"
+  ]
 }

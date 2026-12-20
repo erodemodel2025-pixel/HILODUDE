@@ -145,21 +145,21 @@ export function extractAuthToken(
     if (t) return t;
   }
   const cookies = parseCookies(cookieHeader);
-  return cookies.speakup_session || null;
+  return cookies.hilodude_session || null;
 }
 
 export function buildSessionCookie(token: string, isSecure: boolean): string {
   const maxAge = 30 * 24 * 60 * 60; // 30 days
   if (isSecure) {
-    return `speakup_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=${maxAge}`;
+    return `hilodude_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=${maxAge}`;
   }
-  return `speakup_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  return `hilodude_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
 export function buildClearCookie(isSecure: boolean): string {
   if (isSecure) {
-    return `speakup_session=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0`;
+    return `hilodude_session=; Path=/; HttpOnly; SameSite=None; Secure; Max-Age=0`;
   }
-  return `speakup_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+  return `hilodude_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 

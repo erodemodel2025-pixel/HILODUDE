@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { spawnSync } from 'node:child_process';
 
-const PROJECT_NAME = 'speakup';
+const PROJECT_NAME = 'hilodude-app';
 const DB_NAME = 'hilodude';
 const PLACEHOLDER_ID = 'REPLACE_WITH_YOUR_D1_DATABASE_ID';
 const WRANGLER_PATH = path.resolve(process.cwd(), 'wrangler.toml');
@@ -117,7 +117,7 @@ async function putSecret(name, value) {
 
 async function main() {
   console.log('======================================================');
-  console.log('  SpeakUp Interview Academy - Cloudflare Pages Setup  ');
+  console.log('  HILODUDE - Cloudflare Pages Setup  ');
   console.log('======================================================');
 
   // 1. Wrangler login

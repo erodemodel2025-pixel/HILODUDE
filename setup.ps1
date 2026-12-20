@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 Write-Host ""
-Write-Host "=== SpeakUp Interview Academy - Windows Setup ===" -ForegroundColor Cyan
+Write-Host "=== HILODUDE - Windows Setup ===" -ForegroundColor Cyan
 Write-Host ""
 
 function Get-NodeOk {

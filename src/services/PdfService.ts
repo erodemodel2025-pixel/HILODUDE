@@ -31,9 +31,11 @@ export const PdfService = {
     doc.rect(0, 0, doc.internal.pageSize.getWidth(), 86, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(20);
-    doc.text('SpeakUp Interview Academy', margin, 38);
+    doc.setFontSize(22);
+    doc.text('HILODUDE', margin, 36);
     doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    doc.text('Say hi to your next interview.', margin + 122, 35);
     doc.setFontSize(11);
     doc.text(`${report.userName} · ${report.goal} · ${formatShortDate(report.createdAt)} · Overall Score: ${report.overallScore}/100`, margin, 62);
     y = 114;
@@ -72,6 +74,15 @@ export const PdfService = {
       writeWrapped(`    Practice: ${tip.exercise}`, 9.5, false, [71, 85, 105]);
     });
 
-    doc.save(`SpeakUp-Report-${report.userName}-${formatShortDate(report.createdAt).replace(/\s+/g, '-')}.pdf`);
+    const pageCount = doc.getNumberOfPages();
+    for (let p = 1; p <= pageCount; p++) {
+      doc.setPage(p);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(`HILODUDE — Say hi to your next interview. · Page ${p} of ${pageCount}`, margin, doc.internal.pageSize.getHeight() - 22);
+    }
+
+    doc.save(`HILODUDE-Report-${report.userName}-${formatShortDate(report.createdAt).replace(/\s+/g, '-')}.pdf`);
   },
 };

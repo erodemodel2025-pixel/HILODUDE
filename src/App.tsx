@@ -43,7 +43,7 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-[#F6F8FC] dark:bg-[#0B1120]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm font-semibold text-slate-500">Loading SpeakUp Academy...</p>
+          <p className="text-sm font-semibold text-slate-500">Loading HILODUDE...</p>
         </div>
       </div>
     );
