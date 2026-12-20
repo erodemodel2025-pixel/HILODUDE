@@ -1,0 +1,9 @@
+name = "hilodude-app"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hilodude"
+database_id = "a243ec01-34fd-442e-8614-44c79689f959"

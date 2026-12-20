@@ -1,0 +1,225 @@
+=====================================================================
+PROJECT: "SpeakUp Interview Academy" (v2: REBUILD WITH FIXES)
+English learning + real college-interview practice. Hosted on Cloudflare.
+=====================================================================
+
+ROLE
+You are a senior full-stack engineer, product designer, animator and English teacher. Rebuild the whole app as a complete, working, Cloudflare-ready project (React + TypeScript + Tailwind + Vite). No placeholders, no TODO stubs, no demo data. Everything must actually work.
+
+THIS VERSION FIXES THESE PROBLEMS (verify each at the end):
+F1. Camera/mic always show "blocked". Fix permissions (Section 3).
+F2. Quiz feels AI-generated. Make it feel human-written and exam-like (Section 9).
+F3. Avatar animation is repetitive. Make it varied and alive (Section 6).
+F4. Avatar must LISTEN while the user talks, and use hand gestures (Section 6).
+F5. Too many choices confuse users. Simplify everything (Section 4).
+F6. Interview must feel like a real formal interview in a real room (Section 5).
+F7. Report takes minutes. It must appear in under 15 seconds (Section 8).
+F8. Remove ALL demo mode, demo data and seeded users (Section 12).
+F9. Login with a username, log out, log back in with the same name: old progress did NOT come back. Fix with real persistence (Section 2).
+F10. Everything must deploy on Cloudflare (Section 13).
+
+=====================================================================
+1. PRODUCT SUMMARY
+=====================================================================
+Students (kids to college applicants) practise English and mock interviews for premier institutes (IIT, IIM, NIT, ISB, medical, top schools, study abroad). A formal AI judge interviews them one-on-one in a realistic room. A friendly buddy character guides them everywhere else. After the interview a coach shows mistakes, corrections, tips and a grammar-fix session. An admin sees all users' progress, best performers, overall performance, and adds custom quizzes. THE INTERVIEW IS THE TOP PRIORITY in design, polish and placement.
+
+=====================================================================
+2. ACCOUNTS AND PERSISTENCE (FIX F9)
+=====================================================================
+- Login screen: ONE field "Your name (username)" plus a 4-digit PIN (big number pad buttons). Two buttons: "Continue" (creates the account if the name is new, logs in if it exists) and nothing else. Admin enters via a link "Teacher/Admin" at the bottom that asks for the admin passcode.
+- Normalize usernames: trim, lowercase for matching, collapse spaces, keep the display name as typed. "Rahul", "rahul " and "RAHUL" are the SAME account. If the name exists with a different PIN, say "Wrong PIN, try again" (never create a duplicate account).
+- Store accounts and ALL progress in Cloudflare D1 (SQLite) through Pages Functions (/api/*). Hash PINs with PBKDF2/SHA-256 plus a per-user salt using Web Crypto. Never store PINs in plain text.
+- Session: a signed token (HMAC with a Cloudflare secret) in a secure httpOnly cookie, 30 days. On login, load: profile, buddy, level, goals, every interview session, reports, quiz attempts, streaks, XP, badges, in-progress/unfinished interviews, weekly goals, grammar-session progress. Show "Welcome back, {name}! Last time you practised {date}" and a "Continue where you left off" button.
+- Autosave: save progress after every answered question, every quiz answer and every settings change (debounced), so nothing is lost if the tab closes. An interrupted interview can be resumed from the last question.
+- Also cache lightly in localStorage ONLY as an offline queue that syncs to D1 when back online. The server is the source of truth.
+- D1 tables: users, sessions_auth, interviews, turns, reports, quizzes, quiz_attempts, custom_questions, grammar_progress, badges, notes, settings. Provide the full schema.sql and migrations.
+- Write an automated test script checking: create user -> do an activity -> logout -> login with same name+PIN (different case) -> data is identical.
+
+=====================================================================
+3. CAMERA AND MIC PERMISSIONS (FIX F1)
+=====================================================================
+- NEVER call getUserMedia on page load. Call it ONLY inside a direct click handler on a big button "Allow Camera & Microphone" (browsers block auto-prompts). Show the button on the pre-interview check screen with a one-line reason: "So the judge can hear and see you. Your video is never saved."
+- Request audio and video together first; if that fails, retry audio only, then continue voice-only automatically, with typed answers as a final fallback. Never dead-end the user.
+- Use navigator.permissions.query for camera and microphone to detect "granted / prompt / denied" and show the right UI:
+  prompt -> show the Allow button; denied -> show a picture-guide "Tap the lock icon next to the web address > Allow Camera and Microphone > tap Retry" with a Retry button that re-checks; granted -> continue silently.
+- Handle every error name with a friendly message: NotAllowedError, NotFoundError, NotReadableError (camera used by another app), OverconstrainedError, SecurityError.
+- Embedded-preview problem: detect if the app runs inside an iframe (window.self !== window.top). If so, show a banner "Camera works best in a full tab" with a big button "Open in New Tab" (window.open of the current URL). Add the required headers in Cloudflare (_headers file): Permissions-Policy: camera=(self), microphone=(self), and serve over HTTPS. Add the iframe attributes allow="camera; microphone" where the app embeds anything.
+- Stop all tracks cleanly when the interview ends. Add a mic volume meter on the check screen so the user sees it works, and a "Test sound" button for the speaker.
+
+=====================================================================
+4. SIMPLE UX, NO CONFUSING CHOICES (FIX F5)
+=====================================================================
+- Remove the mode zoo. There is NO panel mode, NO personality picker, NO voice/video mode picker, NO speed picker, NO accent picker. Defaults are automatic: formal judge, voice + camera if permission is granted (else voice-only, else typed), Normal speed, accent matched to the browser language.
+- Starting an interview takes exactly 3 taps:
+  1) Pick what to practise: big cards "General Interview", "Subject Interview" (then pick one subject), "Previous-Year Style Questions" (subject-oriented, Section 7). If the student's goal is known, preselect it and show "Start" directly.
+  2) Pick the number of questions: 5, 8, 12, or Unlimited (four big buttons). 
+  3) Tap "Enter Interview Room".
+- One primary action per screen. Max 4 choices on any screen. Big buttons (min 60px tall), icon + short label, min 18px text, plenty of space, no dense paragraphs.
+- Navigation: 4 bottom icons: Home, Interview, Practice (quiz + grammar), Progress. Admin gets a separate area.
+- Home order: (1) huge "Start Interview" with the buddy beside it, (2) "Continue where you left off" if any, (3) Daily Quiz, (4) Progress strip.
+- Design: clean, modern, soft rounded cards, warm colours (deep blue, teal, sunshine yellow), subtle gradients, light and dark mode. Kids see extra-large buttons and emoji; no negative wording anywhere ("Let's polish this!").
+
+=====================================================================
+5. REAL INTERVIEW SETUP (FIX F6) - TOP PRIORITY
+=====================================================================
+When the user taps "Enter Interview Room", the ENTIRE app transforms into a full-screen realistic interview environment. Hide navigation, buddy, XP, everything casual. Use a smooth fade/door-open transition, then a formal calm mood (muted warm tones, soft room ambience audio optional and muted by default).
+- ROOM SCENE (drawn in SVG/CSS/Canvas, layered, with subtle parallax): a formal office/board room in perspective. Back wall with wood panelling, framed certificates, a national flag stand, a wall clock with a moving second hand, a bookshelf, a window with soft moving light, and a CEILING FAN at the top that rotates continuously (blades blurred in motion, slight wobble, shadow cast on the ceiling). A large polished wooden desk in the foreground with a name plate, a notepad, pen, water glass and a small desk lamp. Soft vignette, depth-of-field blur on the background, gentle light flicker on the lamp.
+- ONE formal judge/interviewer, one-on-one, seated behind the desk, centred in front of the camera view. Formal clothing (suit/blazer or saree/formal kurta, tie, glasses variants). The judge is serious, professional, polite and respectful, never childish. Judge voice: calm, measured. Provide 3 judge looks (assigned automatically, rotating): a male formal judge, a female formal judge, a senior professor. NOT selectable by the user.
+- The student's camera preview sits as a small rounded "candidate" tile in the corner with a "Camera on" dot (if camera granted).
+- Interview ritual: judge says "Good morning/afternoon/evening, please have a seat." -> introduces the session formally -> first question is always "Please introduce yourself." -> questions -> a formal closing: "Thank you. That concludes the interview." Then the room dims and the app shows "Preparing your report".
+- UI inside the room is minimal: a thin top bar with question number (or "Question 4 · Unlimited"), a slim progress bar, a quiet timer, and a bottom bar with only: Mic, Repeat, Type Answer, Hint (disabled in Unlimited? no, allowed), End Interview (with confirm). Captions appear as formal subtitles at the bottom.
+- Flow per question: judge speaks (captions) -> "Please answer" state -> judge LISTENS while the student speaks (Section 6) -> end of speech after ~2.5 s of silence, or the student taps "Done" -> judge reacts briefly and formally ("Thank you.", "I see.", "Could you elaborate on that?") -> maybe ONE follow-up based on the real answer -> next question.
+- Unlimited mode: keeps asking adaptively, mixing topics, until the student taps End Interview; show a running counter and elapsed time; after every 10 questions the judge asks "Would you like to continue?" (Yes / End).
+- Silence: after 8 s, the judge says "Please take your time. Would you like me to repeat the question?" (Repeat button highlights).
+- Hints are short sentence-starters only.
+- Adaptive difficulty from a rolling quality estimate.
+- Judge system instruction (send to Gemini): "You are a formal, courteous senior interviewer at a premier institution, interviewing a candidate at {level} for {goal} on {topicType}. Ask exactly ONE question at a time, clear and concise. Use formal, respectful language: 'Good morning', 'Thank you', 'Could you elaborate?'. React in at most one short sentence. Ask answer-aware follow-ups testing clarity of thought, reasoning and communication. Never reveal scores or mistakes during the interview. Never be rude or humiliating. For children, remain formal but use simple words. Keep spoken output under 35 words. Stay age-appropriate. Never ask for personal data beyond the first name."
+- Persist the session after each turn (resumable).
+
+=====================================================================
+6. AVATAR AND BUDDY ANIMATION (FIX F3, F4)
+=====================================================================
+Build an animation engine (Canvas/SVG with GSAP or framer-motion + a custom behaviour scheduler). The animation must NEVER loop the same obvious cycle.
+- Procedural variety: use randomised timers and a weighted behaviour picker so no two idle minutes look alike: blinking at random intervals (sometimes double blinks), micro head tilts, shoulder shifts, breathing, eyebrow raises, glances to the sides, small smiles, adjusting posture, tapping the pen, looking at notes, sipping water (judge), nodding, thoughtful chin touch, slight lean forward/back, occasional paper shuffle. Blend animations with easing and cross-fades; add small random offsets to each cycle.
+- Hand gestures (FIX F4): a library of at least 12 gestures with natural arm/hand motion: open-palm explain, counting fingers, pointing, small shrug, thumbs-up, clap, wave, "go on" hand roll, steepled fingers (judge), hand-on-chin thinking, writing on notepad, raise-hand to pause. Trigger gestures on sentence emphasis (punctuation, keywords) while speaking, at random intervals, so gestures vary.
+- LISTENING behaviour (FIX F4): while the student is speaking, the character is clearly attentive: leans slightly forward, maintains eye contact toward the camera, nods in time with the speech rhythm (nod on pauses and volume peaks from the mic AnalyserNode), occasional "mm-hm" micro-expressions, eyebrows react to emphasis, writes notes at random moments (judge), tilts the head on a long answer, and stops all talking motion. When the student pauses, the character shows an expectant look. Drive intensity from live mic volume and speech activity.
+- Speaking: lip-sync with at least 6 visemes driven by audio analyser amplitude or speechSynthesis boundary events, plus head bob, blink, eyebrow emphasis and matching hand gestures.
+- Emotions: neutral, pleased, thoughtful, encouraging, concerned, surprised, proud. Blend them with the content of the reply.
+- Performance: 60 fps, pause when the tab is hidden, respect "reduce motion".
+- Judge animations are restrained and formal (smaller gestures); buddy animations are bigger, bouncier and more expressive.
+
+BUDDY CHARACTERS (everywhere except inside the interview room)
+- The buddy is a friendly guide: greets the user by name, explains screens, cheers on streaks, reacts to quiz answers, and gives tips. Speech bubbles are short and warm. The buddy appears on Home, Quiz, Progress, grammar sessions and the report (as the coach).
+- At onboarding the student picks a buddy from 8 ORIGINAL, child-friendly characters (copyright-safe, drawn in code, NOT copies of any existing franchise): 
+  1) "Balu" - a strong, kind, laddoo-loving village boy hero with a bold heart (strength and fun)
+  2) "Web Wing" - a quick, witty masked web-slinging hero (jokes and agility)
+  3) "Shadow Kid" - a calm ninja-style anime hero with a headband (focus and discipline)
+  4) "Captain Shield" - a brave star-shielded leader (courage and teamwork)
+  5) "Iron Spark" - a clever inventor in a glowing suit (smart tips)
+  6) "Sorcerer Mia" - a young wizard with a glowing wand (magic words and vocabulary)
+  7) "Robo-Buddy" - a cute round robot (patient and funny)
+  8) "Dino Dash" - a cheerful dinosaur (for the youngest)
+  Each has a distinct personality, catchphrases, colour theme and voice pitch, and reacts differently (e.g., Balu flexes and laughs, Web Wing cracks jokes, Mia casts sparkles). Let the host upload custom character images in Admin > Settings ("Add your own buddy image"), shown with a note that the host is responsible for having rights to the artwork.
+- Buddy picker UI: a simple swipeable carousel with ONE big "Choose me!" button per character and a live animated preview. Can be changed later in Profile.
+
+=====================================================================
+7. SUBJECT AND PREVIOUS-YEAR-STYLE QUESTIONS
+=====================================================================
+- "Subject Interview": subjects Maths, Physics, Chemistry, Biology, English, Computer Science, Commerce/Economics, General Awareness. Questions test concepts, reasoning and explaining ideas aloud.
+- "Previous-Year Style Questions" (PYQ-oriented): a curated bank of real-exam-style interview and viva questions per target (IIT/JEE-style conceptual questions, IIM/CAT-style personal-interview themes, NIT, medical, school-admission), organised by subject and year-pattern themes. IMPORTANT: do not claim a question is an exact official past paper unless it truly is. Label them "PYQ-style" and include the topic frequency tag ("Frequently asked"). Use Gemini with Google Search grounding to refresh with current patterns and show sources in the report.
+- Write a built-in hand-curated bank of at least 25 questions per subject and 25 per target institute with model-answer outlines, difficulty tags and follow-ups, stored in constants and seeded into D1 as read-only content (this is content, not demo user data).
+- The judge draws from these banks and uses Gemini only for answer-aware follow-ups and variation.
+
+=====================================================================
+8. REPORT IN UNDER 15 SECONDS (FIX F7)
+=====================================================================
+Design for speed:
+- Evaluate INCREMENTALLY: as soon as each answer ends, send it to Gemini in the background (small, parallel, non-blocking) with a compact prompt to get per-answer JSON: {score, mistakes[], corrected, fillerCount, note, modelAnswer}. By the end of the interview most evaluation is already done.
+- Also run instant LOCAL analysis (no API): filler words, WPM, pause counts, answer length, repetition, vocabulary variety, simple grammar patterns (subject-verb, article, tense markers). 
+- At the end only ONE small final call aggregates results (overall scores, 5 tips, coach summary) using a fast Flash/Flash-Lite model with a tight JSON schema and max output tokens limit. Timeout at 10 s; if it times out, build the report from the incremental and local results immediately and fill the coach summary later.
+- Progressive rendering: show the report shell at once with skeletons; reveal sections the moment they are ready (scores first, then mistakes, then tips, then coach summary). Target: first content within 3 s, complete within 15 s. Show a progress bar ("Checking grammar... Finding tips...") with real step status.
+- Cache everything in D1 so reopening a report is instant.
+
+REPORT CONTENT
+- Overall score /100, stars (kids), score cards 0-10: Grammar, Vocabulary, Fluency, Clarity, Confidence, Structure, Body Language (only with camera), Time Management.
+- Mistakes: original sentence with the error in red, correction in green, one-line reason, type tag, and a "Hear it correctly" button. 
+- Stats: WPM vs ideal, filler-word chart, pauses, average answer length.
+- Per-question review with a model answer.
+- Exactly 5 personalised improvement tips with a short exercise each.
+- Web Coach summary: the buddy delivers a friendly paragraph on strengths, weaknesses and what to practise next, with grounded institute-specific advice and source links (shown only if available).
+- Buttons: "Fix My Mistakes" (starts the grammar session), "Try Again", "Download PDF", "Share with Teacher", "Home".
+
+GRAMMAR RECTIFYING SESSION
+- After each report, "Fix My Mistakes" opens a guided session built from THE STUDENT'S OWN mistakes: step 1 see the mistake, step 2 retype or choose the correct form (fill-in, reorder words, pick-correct-sentence, speak-it-again with speech recognition), step 3 instant feedback with the rule in one simple line, with the buddy cheering. Include a progress bar ("6 of 10 fixed"), a mastery level per grammar topic (tenses, articles, prepositions, subject-verb agreement, word choice, fillers), saved to D1 so it carries over between sessions, and spaced repetition for mistakes made again.
+
+=====================================================================
+9. DAILY QUIZ THAT DOESN'T FEEL AI-MADE (FIX F2)
+=====================================================================
+- Main source: a hand-curated question bank of at least 400 questions (write them yourself in the code, varied and human-sounding), organised by level, topic and difficulty, drawing on real exam styles: error spotting, sentence improvement, one-word substitution, idioms and phrases, synonyms/antonyms, spelling, fill in the blanks, para-jumbles, cloze tests, short passages, and general knowledge basics. Use PYQ-style patterns for subject-based questions.
+- Variety rules: mix at least 5 different question formats per quiz; vary sentence length and context (cricket, school life, markets, festivals, science news, family, travel); use natural Indian-context names and scenarios; no repetitive "Which of the following..." openers; no four options that all look machine-made; plausible distractors based on common student errors; short, human-sounding explanations ("Watch out: 'fewer' is for things you can count.").
+- If Gemini is used to extend the bank, instruct it: "Write like an experienced school English teacher setting an exam paper. Vary the format and topic. Avoid cliche AI phrasing, avoid generic examples, avoid starting multiple questions the same way, avoid 'delve', 'tapestry', 'realm'. Use realistic, everyday contexts. Distractors must reflect typical student mistakes. Keep explanations under 20 words." Then de-duplicate against existing questions.
+- Each day: 10 questions chosen deterministically from the bank by date + level (same for all students of that level), weighted toward each student's weak topics when logged in.
+- UI: one question per screen, big option buttons, instant feedback with the buddy reacting, progress bar, confetti at the end, "Review mistakes", streak flame, XP.
+- Assigned quizzes from the admin appear under "From my teacher".
+
+=====================================================================
+10. PROGRESSION AND DASHBOARD (MORE PROGRESS BARS)
+=====================================================================
+- Progress bars and rings everywhere: XP level bar, weekly goal ring, interview readiness meter (0-100 based on recent scores), per-skill bars with last-vs-now arrows, grammar mastery bars per topic, quiz accuracy per topic, daily streak calendar, and step progress in every multi-step flow.
+- Dashboard: score trend line, skill radar, quiz-topic bars, practice minutes, badges shelf, past interviews with "View Report", "Next Recommended Practice" card, comparison with the previous attempt.
+- Badges: First Interview, 7-Day Streak, Grammar Hero, Fluent Speaker, Confidence Star, Interview Ready, Quiz Master, Comeback Kid, Marathon (Unlimited mode 20+ questions).
+- Empty states with friendly prompts and real data only (no fake charts).
+
+=====================================================================
+11. ADMIN / HOST PANEL
+=====================================================================
+Admin passcode set as a Cloudflare secret ADMIN_PASSCODE (not in client code). Pages:
+1. Overview: total users, active today/week, interviews done, average interview score, average quiz score, platform trend chart, streak leaderboard.
+2. All Users Progress: searchable, sortable table (name, level, goal, interviews, avg score, quiz accuracy, streak, last active); click a user to see their dashboard and reports (read-only) and send an encouragement note.
+3. Best Performers: top 10 overall, top 3 per skill, Student of the Week, Most Improved, CSV export.
+4. Weak Areas Report: common mistake types, most-missed quiz topics, weakest skills, "Summarise with AI".
+5. Custom Quiz Builder: title, level, due date, audience, questions with 4 options, correct answer and explanation; Add, Duplicate, Delete, Reorder, Preview, Save Draft, Publish; "AI Generate Questions" by topic using the human-teacher style prompt from Section 9, editable before publishing; quiz stats (attempts, average score, per-question difficulty).
+6. Custom Interview Questions: add/edit/delete with level, subject, follow-ups, ideal-answer notes.
+7. Reports Inbox: reports students shared.
+8. Settings: feature toggles, default question counts, custom buddy images upload (stored in R2 or as D1 blobs), data export.
+Everything reads real D1 data only. With zero users show friendly empty states, never fake numbers.
+
+=====================================================================
+12. NO DEMO MODE (FIX F8)
+=====================================================================
+Delete every trace of demo mode, seeded students, fake charts, "Demo" tags and "Reset demo data" buttons. The database starts empty. The only pre-loaded data is read-only content: question banks, quiz bank, badges, grammar rules. If D1 is unreachable, show a clear error "Can't reach the server, retrying..." with a queue-and-sync for writes, not fake data.
+
+=====================================================================
+13. CLOUDFLARE-READY (FIX F10)
+=====================================================================
+- Target: Cloudflare Pages (static React build via Vite) + Pages Functions (/functions/api/*) + D1 for data + optional R2 for uploaded buddy images.
+- Provide: wrangler.toml (with D1 binding DB, compatibility_date), schema.sql, migration commands, functions/api/ routes (auth/login, auth/logout, me, progress sync, interviews, reports, quizzes, attempts, admin endpoints, gemini proxy), a _headers file (security headers, Permissions-Policy camera/microphone, CSP that allows Google APIs and the app's own origin), and a _redirects/SPA fallback.
+- GEMINI KEY: on Cloudflare, store GEMINI_API_KEY as an encrypted secret. All Gemini calls go through a Pages Function /api/gemini so the key is NEVER in client code. In the AI Studio preview, read the key from the AI Studio environment as usual; AIService must work in both environments automatically. Add per-user rate limiting in the function and cache identical requests.
+- Other secrets: AUTH_SECRET (token signing), ADMIN_PASSCODE.
+- Final step-by-step deploy guide (simple, copy-paste commands): create the D1 database, run schema.sql, set secrets, connect the GitHub repo or use `wrangler pages deploy`, add the bindings in the Pages dashboard, test login persistence, and note that HTTPS on *.pages.dev makes camera/mic work. Include a "Download project as ZIP / push to GitHub" instruction from AI Studio.
+- Free-tier friendly: stay within Cloudflare free limits and the free Gemini tier; compact prompts, caching, backoff on 429.
+
+=====================================================================
+14. AI RULES
+=====================================================================
+- Free Gemini key only. Models editable in constants. Structured JSON with schema, safe parsing with a repair retry, exponential backoff (1s, 2s, 4s), friendly "coach is thinking" messages.
+- Voice: browser Web Speech API for recognition and speech synthesis (formal English voice for the judge, matched to the browser accent); optional Gemini Live when available, with automatic fallback. Chrome is recommended; show a tip on unsupported browsers and offer typed answers.
+- Camera frames are analysed in memory every 8 seconds (320px JPEG, compact prompt), only text notes are stored, no video or images saved. Show the "Camera on" indicator.
+- Child safety: strict Gemini safety settings, age-appropriate output, collect only a username and PIN.
+
+=====================================================================
+15. BUILD ORDER (finish and self-check each before the next)
+=====================================================================
+1 Project scaffold, design system, Cloudflare config, D1 schema, auth + persistence + resume (test F9 first)
+2 Permission flow and mic/camera check screen (test F1)
+3 Animation engine, judge, buddy characters, gestures, listening behaviour
+4 Interview room scene (ceiling fan, desk, wall details) and full interview flow with 5/8/12/Unlimited
+5 Question banks and PYQ-style content, subject interviews
+6 Incremental evaluation + report under 15 s + grammar rectifying session
+7 Quiz bank (400+ questions) and daily quiz
+8 Dashboard, progress bars, badges
+9 Admin panel and custom quiz builder
+10 Polish, accessibility, error states, performance, README with deploy steps
+
+=====================================================================
+16. ACCEPTANCE CHECKLIST (verify and fix before finishing)
+=====================================================================
+[ ] Camera/mic prompt appears only after tapping "Allow", with a clear fix guide if denied and an "Open in New Tab" option when embedded
+[ ] Login "rahul" -> log out -> login "Rahul" + same PIN restores every session, report, quiz result and streak
+[ ] An interrupted interview resumes from the last question
+[ ] No demo data, no demo banner anywhere; empty database shows empty states
+[ ] Starting an interview needs only 3 taps; no mode/personality/speed pickers
+[ ] Entering the interview turns the whole UI into a full-screen formal room with a rotating ceiling fan, desk, wall clock and a formal judge, one-on-one
+[ ] The judge listens (leans in, nods, takes notes) while the user speaks; gestures vary; idle animation never visibly repeats
+[ ] 5 / 8 / 12 / Unlimited question modes all work
+[ ] Subject interviews and PYQ-style questions work and are labelled honestly
+[ ] The report's first content appears in under 3 s and is complete in under 15 s
+[ ] Mistakes show red/green with corrections; the grammar-fix session is built from the student's own mistakes and saves progress
+[ ] The quiz reads like a human teacher's paper, with varied formats and Indian everyday contexts
+[ ] 8 original buddy characters work with a carousel picker and distinct animations; admin can upload custom buddy images
+[ ] Progress bars and rings appear across the app
+[ ] Admin sees all users, best performers, overall performance, weak areas and can add/publish custom quizzes
+[ ] Gemini key is never in client code on Cloudflare; the project deploys with the provided wrangler + D1 + Pages steps
+[ ] Responsive, accessible, dark/light mode, no console errors, no dead buttons
+
+FINAL OUTPUT: a short "How to use", the Cloudflare deploy guide, where to set the secrets, known browser limits, and the checklist with pass/fail.

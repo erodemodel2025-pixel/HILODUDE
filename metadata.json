@@ -1,0 +1,6 @@
+{
+  "name": "SpeakUp Interview Academy",
+  "description": "English learning and AI mock interview practice platform for students preparing for premier institutes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

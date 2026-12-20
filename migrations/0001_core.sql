@@ -1,0 +1,103 @@
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username_key TEXT NOT NULL UNIQUE,
+  display_name TEXT NOT NULL,
+  pin_hash TEXT NOT NULL,
+  pin_salt TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'student',
+  level TEXT NOT NULL DEFAULT 'college',
+  goal TEXT NOT NULL DEFAULT 'IIT',
+  buddy_id TEXT NOT NULL DEFAULT 'balu',
+  weekly_goal INTEGER NOT NULL DEFAULT 3,
+  xp INTEGER NOT NULL DEFAULT 0,
+  level_number INTEGER NOT NULL DEFAULT 1,
+  streak INTEGER NOT NULL DEFAULT 0,
+  streak_freeze INTEGER NOT NULL DEFAULT 0,
+  last_active_date TEXT DEFAULT '',
+  active_dates_json TEXT NOT NULL DEFAULT '[]',
+  last_practice_at TEXT DEFAULT '',
+  onboarding_done INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions_auth (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'student',
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS interviews (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  user_name TEXT NOT NULL,
+  level TEXT NOT NULL,
+  goal TEXT NOT NULL,
+  topic_type TEXT NOT NULL,
+  subject TEXT DEFAULT '',
+  judge_id TEXT NOT NULL,
+  question_limit INTEGER,
+  current_index INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'in_progress',
+  summary TEXT NOT NULL DEFAULT '',
+  camera_notes_json TEXT NOT NULL DEFAULT '[]',
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  started_at TEXT NOT NULL,
+  ended_at TEXT DEFAULT '',
+  report_id TEXT DEFAULT '',
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS turns (
+  id TEXT PRIMARY KEY,
+  interview_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  turn_index INTEGER NOT NULL,
+  question_text TEXT NOT NULL,
+  student_answer TEXT NOT NULL DEFAULT '',
+  is_follow_up INTEGER NOT NULL DEFAULT 0,
+  used_hint INTEGER NOT NULL DEFAULT 0,
+  typed_fallback INTEGER NOT NULL DEFAULT 0,
+  skipped INTEGER NOT NULL DEFAULT 0,
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  wpm INTEGER NOT NULL DEFAULT 0,
+  pause_count INTEGER NOT NULL DEFAULT 0,
+  filler_counts_json TEXT NOT NULL DEFAULT '{}',
+  eval_json TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id TEXT PRIMARY KEY,
+  interview_id TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL,
+  user_name TEXT NOT NULL,
+  level TEXT NOT NULL,
+  goal TEXT NOT NULL,
+  topic_type TEXT NOT NULL,
+  subject TEXT DEFAULT '',
+  overall_score INTEGER NOT NULL DEFAULT 0,
+  scores_json TEXT NOT NULL,
+  mistakes_json TEXT NOT NULL DEFAULT '[]',
+  filler_words_json TEXT NOT NULL DEFAULT '{}',
+  wpm INTEGER NOT NULL DEFAULT 0,
+  pauses INTEGER NOT NULL DEFAULT 0,
+  avg_answer_words INTEGER NOT NULL DEFAULT 0,
+  vocab_variety INTEGER NOT NULL DEFAULT 0,
+  strengths_json TEXT NOT NULL DEFAULT '[]',
+  weaknesses_json TEXT NOT NULL DEFAULT '[]',
+  tips_json TEXT NOT NULL DEFAULT '[]',
+  model_answers_json TEXT NOT NULL DEFAULT '[]',
+  coach_summary TEXT NOT NULL DEFAULT '',
+  web_coach_advice TEXT DEFAULT '',
+  web_coach_sources_json TEXT NOT NULL DEFAULT '[]',
+  next_practice_json TEXT NOT NULL DEFAULT '[]',
+  shared_with_teacher INTEGER NOT NULL DEFAULT 0,
+  previous_score INTEGER,
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

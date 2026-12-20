@@ -1,0 +1,245 @@
+=====================================================================
+PROJECT: "SpeakUp Interview Academy" (English learning + college interview practice platform)
+=====================================================================
+
+ROLE
+You are a senior full-stack engineer, product designer, UX writer and English-teaching expert. Build a complete, working, polished web app that runs inside Google AI Studio (React + TypeScript + Tailwind). Write all the code yourself. No placeholder code, no TODO stubs, no "implement later" comments. Everything described below must actually work.
+
+HOW TO WORK (IMPORTANT)
+Build in the phases listed in Section 16, in order. Finish and self-check each phase before starting the next. If the output is getting too long, complete the phases in order and keep every file fully functional. At the end, run the acceptance checklist in Section 17 and fix every failure.
+
+=====================================================================
+1. PRODUCT GOAL
+=====================================================================
+An easy, button-based web app where students (including young children) practise English and mock interviews for admission to premier institutes (IIT, IIM, NIT, ISB, top schools, and Ivy-style universities). An AI avatar interviews the student by voice (and optionally video), then a "Web Coach" agent finds the student's mistakes and gives improvement tips. An admin/host sees every student's progress, best performers, overall performance, and can add custom quizzes.
+
+TOP PRIORITY: THE INTERVIEW SECTION. It is the biggest, first, most polished feature everywhere: home screen, navigation, and effort. If time is limited, cut other features before cutting anything in the interview experience.
+
+USERS
+- Student (child 8-12, teen 13-17, college applicant 18+)
+- Admin/Host (teacher or institute owner)
+
+=====================================================================
+2. TECH, ARCHITECTURE AND FOLDERS
+=====================================================================
+- React + TypeScript + Tailwind, Zustand for global state, Recharts for charts, framer-motion for animation, canvas-confetti for celebrations, jsPDF (or window.print styles) for PDF export.
+- Folders: /components (Avatar, InterviewRoom, ControlBar, TranscriptPanel, ReportCard, QuizEngine, Dashboard, AdminPanel, QuizBuilder, UI primitives), /pages, /services (AIService, DataService, SpeechService, CameraService, ScoringService, PdfService), /hooks, /store, /utils, /types, /constants (questionBanks, badges, rubrics, copy).
+- ALL Gemini calls go through AIService only. ALL data reads/writes go through DataService only. Storage can then be swapped without touching the UI.
+- Typed models (TypeScript interfaces): User, Profile, InterviewSession, Turn, Report, Mistake, QuizQuestion, Quiz, QuizAttempt, Badge, Settings, AdminConfig.
+- Global error boundary, loading skeletons, empty states for every list.
+
+=====================================================================
+3. FREE API AND COST RULES (MANDATORY)
+=====================================================================
+- Use ONLY the free Gemini API key provided by Google AI Studio. Read it from the AI Studio environment variable (process.env.GEMINI_API_KEY or the platform equivalent). NEVER hard-code a key and NEVER ask students to paste one.
+- Models: a free-tier Gemini Flash model for text, evaluation and quiz generation; the free Gemini Live / native-audio model for real-time voice when available. Make model names editable in a constants file and in Admin Settings.
+- No paid TTS, avatar, or video services. The avatar is drawn in code. Voice fallback uses the browser's Web Speech API.
+- Cost protection: debounce calls, cache the daily quiz (per day, per level), cache generated tips, send compact prompts, summarise older turns instead of resending the entire history, retry with exponential backoff on 429/503 (1s, 2s, 4s, max 3 tries), and show "The coach is thinking, please wait a moment..." instead of raw errors.
+- Request structured JSON (responseMimeType application/json + responseSchema) for evaluation and quizzes. Parse safely with try/catch and a repair step (strip code fences, retry once with "return valid JSON only").
+
+=====================================================================
+4. DESIGN SYSTEM (SIMPLE, BUTTON-BASED, CHILD FRIENDLY)
+=====================================================================
+- The entire app is usable with big buttons and almost no typing. No dense text, no complex menus. One clear primary action per screen.
+- Body text min 18px; buttons min 56px tall with icon + label; rounded-2xl cards; generous spacing; high contrast; WCAG AA.
+- Palette: friendly and bright (indigo, teal, sunny yellow, coral accents), soft gradients, light and dark mode toggle.
+- Micro-animations: bouncing mascot, star pops, confetti on achievements, smooth page transitions, gentle button press feedback.
+- Kids Mode (chosen at onboarding by age/level): extra-large buttons, emoji icons, very simple words, sticker rewards, and zero negative wording (mistakes are called "Let's polish this!").
+- Bottom navigation (4 big icons): Home, Interview, Quiz, Progress. Admins also see Admin. On desktop, a left sidebar with the same items.
+- Fully responsive (phone, tablet, laptop), keyboard accessible, ARIA labels, visible focus rings, screen-reader friendly live regions for captions, "reduce motion" respected.
+- A text-input fallback everywhere speech is used, for students without a mic.
+- Friendly microcopy and toasts (e.g., "Great job!", "Let's try again!").
+
+=====================================================================
+5. ONBOARDING, LOGIN AND ROLES
+=====================================================================
+- Welcome screen: mascot, tagline, two huge buttons: "I'm a Student" and "I'm an Admin / Host".
+- Student onboarding in 3 screens: (1) first name only (no other personal data), (2) level: "Junior (Kids 8-12)", "School (13-17)", "College Admission (18+)", (3) goal: "Which institute are you preparing for?" with chips: IIT, IIM, NIT, ISB, Medical, Top School, Study Abroad, Other. Also pick an avatar-buddy and an accent preference (Indian / US / UK English).
+- Admin login: a passcode screen. The passcode is a clearly marked constant in /constants/config.ts: ADMIN_PASSCODE = "CHANGE-ME-2025" (with a comment "change this before sharing"). Only admins see admin routes; guard the routes.
+- Persist the session. Include "Switch role" and "Log out" in the profile menu. Privacy note on first run: "We only save your first name and practice results. Your camera video is never saved."
+
+=====================================================================
+6. HOME SCREEN (order matters)
+=====================================================================
+1. HERO (largest): the animated avatar greeting the student by name, with a huge glowing button "🎤 Start Interview" and a small line "Practice like the real thing".
+2. "Daily Quiz" card with streak flame and a "Start Quiz" button.
+3. "My Progress" card with a mini chart and score.
+4. "Today's Tip" card (rotating, from the tips bank).
+5. If the admin assigned quizzes, show an "Assigned by your teacher" card.
+Also show the XP bar, level, and daily streak at the top.
+
+=====================================================================
+7. INTERVIEW SECTION (TOP PRIORITY, BUILD THIS BEST)
+=====================================================================
+7.1 Setup flow (3 steps, one big button choice each, with a progress dots indicator and a Back button)
+ Step 1, Interview type:
+  - Self Introduction
+  - General / Personal (HR)
+  - Subject Knowledge (pick a subject: Maths, Science, English, Commerce, General)
+  - Situational / Problem Solving
+  - Current Affairs and Opinion
+  - Group Discussion Warm-up
+  - Premier Institute Mock (IIT / IIM / NIT / ISB / Ivy-style, chosen from the student's goal)
+  - Custom (questions added by the admin)
+ Step 2, Panel and personality:
+  - "Single Interviewer" or "Panel of 3" (Chair, Subject Expert, HR member, each with a different avatar, voice pitch, and colour; the active speaker is highlighted and the others look attentive).
+  - Personality: "Friendly Coach" (forced for Junior level), "Professional Panel", "Strict Premier Interviewer".
+ Step 3, Mode and length:
+  - "Voice only" or "Video + Voice"
+  - Length: 5, 8 or 12 questions
+  - Speed: Slow / Normal
+  - Big green "Begin Interview" button, then a 3-2-1 countdown and a quick mic/camera check screen (a volume meter, a "Can you hear me?" test).
+
+7.2 Live interview screen
+- Layout (desktop): the avatar or panel large in the center-left; the student's camera preview (if video mode) as a rounded box at the bottom right with a red "Camera on" dot; a live caption bar for the avatar's current speech; a live transcript of the student's speech; top bar with "Question 3 of 8", a progress bar, and a calm timer. On mobile: stacked layout with avatar on top, captions in the middle, controls at the bottom.
+- Controls (big labeled icon buttons only): 🎤 Mic On/Off, 📹 Camera On/Off, ⏸ Pause/Resume, 🔁 Repeat Question, 💡 Give Me a Hint, ⏭ Skip, ✍️ Type Answer (opens a text box), ⛔ End Interview (with a confirm dialog "Finish and see my report?").
+- Flow per question: avatar speaks the question (captions shown) -> "Listening..." state with an animated mic -> student answers -> silence/end-of-speech detection (about 2.5 s of silence ends the answer, or the student taps "Done Answering") -> avatar "Thinking..." -> short natural reaction (max 1 sentence, e.g., "Nice answer!", "Interesting, tell me more.") -> optionally ONE follow-up based on the student's actual answer -> next question.
+- Silence handling: after 8 seconds of silence the avatar gently says "Take your time. Would you like a hint?" and shows a Hint button.
+- Hints: a short sentence-starter or idea, never the full answer.
+- Adaptive difficulty: track a rolling answer-quality estimate; if the student does well, increase difficulty and depth; if struggling, simplify, slow down, and encourage.
+- Interruption safety: tapping Mic or Pause immediately stops the avatar's speech.
+- Opening: the avatar introduces itself, makes small talk ("How are you feeling today?"), then starts. Closing: thanks the student, gives a warm one-line wrap-up WITHOUT scores, and shows "Preparing your report...".
+- Never reveal scores or mistakes during the interview (feedback comes only at the end), except kind, light encouragement.
+- Save the full session (turns, timestamps, transcripts, estimated WPM, filler words, silence durations, and camera observation notes, but NO video or images) via DataService.
+
+7.3 Interviewer AI behavior (system instruction to send to Gemini)
+"You are a warm, patient English interview coach for students. Adapt your vocabulary to the level: {level}. Conduct a realistic mock interview of type {type} for the goal {institute}. Personality: {personality}. Ask ONE question at a time. Keep every question short and clear. After the student's answer, give a brief natural reaction (max 1 sentence), then ask a relevant follow-up or the next question. For children use very simple words, short sentences and lots of encouragement. For Premier Institute mode be formal, probing and realistic, asking 'why' and 'how' follow-ups, and test clarity of thought, not trivia. Never be harsh or mock the student. Never reveal scores during the interview. Keep spoken replies under 35 words. In Panel mode, speak as the current panelist {panelist role} only. Never ask for personal data beyond the first name. Stay age-appropriate." Pass the state (level, type, goal, panelist, question index, last 3 turns, a rolling summary) with each request.
+
+7.4 Question banks (/constants/questionBanks.ts)
+Include at least 15 built-in questions per type per level group (Kids / School / College), with sample follow-ups, for example:
+- Kids: "Tell me about your favourite animal and why.", "What did you do last weekend?", "If you could have a superpower, which one and why?"
+- School: "Introduce yourself in one minute.", "Which subject do you enjoy most and why?", "Describe a time you helped a friend."
+- College/Premier: "Why do you want to join this institute?", "Tell me about a challenge you solved and what you learned.", "Where do you see yourself in five years?", "Explain a concept from your favourite subject to a 10-year-old.", "What is your opinion on {current topic}? Defend it.", "Tell me about a time you failed.", "How would you handle a team member who doesn't contribute?"
+Mix bank questions with Gemini-generated, answer-aware follow-ups. Also pull in the admin's custom questions when the type is Custom.
+
+=====================================================================
+8. AVATAR (ANIMATED, FRIENDLY, NO PAID SERVICE)
+=====================================================================
+- Build in SVG/CSS/Canvas inside the app. Cartoon-style, warm and friendly: face, hair, eyebrows, eyes with blinking, a mouth with at least 6 visemes (closed, small open, wide open, "oo", "ee", smile), cheeks, head tilt, shoulder and body movement, and a tiny gesture (a hand wave or thumbs up).
+- States: Idle (blink loop, breathing), Listening (leans in, nods, brows raised), Thinking (eyes glance up, a "..." bubble), Speaking (lip-sync), Happy / Encouraging (big smile, sparkles), Concerned/Patient (soft smile, head tilt) for silence moments.
+- Lip-sync: drive mouth openness from the Web Audio AnalyserNode if the voice goes through an audio element or the Live API's audio output; otherwise from speechSynthesis "boundary" events and word timing, with a randomised viseme cycle so it looks natural.
+- Characters: "Ms. Maya" (friendly coach), "Mr. Arjun" (professional), "Robo-Buddy" (a cute robot for kids), plus 3 panel characters (Chair, Subject Expert, HR) with distinct looks and voices. Selectable at onboarding and in Settings.
+- Performance: 60 fps, lightweight, pause animation when the tab is hidden.
+
+=====================================================================
+9. VOICE AND VIDEO ENGINE
+=====================================================================
+VOICE
+- Primary: Gemini Live API (free native-audio model in AI Studio) for real-time two-way voice with the system instruction from 7.3.
+- Automatic free fallback: if Live is unavailable, errors, or hits a rate limit, switch to Web Speech API (SpeechRecognition for the student, speechSynthesis for the avatar) plus the Gemini text model. Show a small toast "Switched to Standard Voice" and continue without losing state.
+- Choose the best available English voice for the selected accent (en-IN, en-US, en-GB), with a speed setting (0.85x Slow / 1.0x Normal) and a different pitch/voice per panelist.
+- Continuous recognition with interim results shown live, auto-restart on engine timeouts, and noise-tolerant end-of-speech detection.
+- Pronunciation clarity estimate: use SpeechRecognition confidence scores per word/phrase, and flag low-confidence words (do not claim phonetic accuracy; call it "clarity").
+- Compute words per minute, pause count, long-pause count, and filler-word counts (um, uh, like, you know, basically, actually, so, I mean) per answer.
+- Browser-limit handling: if SpeechRecognition is unsupported (Firefox/Safari), show "Please use Chrome for voice" and offer the typed-answer mode fully.
+
+VIDEO
+- "Video + Voice" mode uses getUserMedia with a clear explanation in simple words before the permission prompt.
+- Every 6-10 seconds, capture a downscaled JPEG frame (max 320px wide), send it to Gemini multimodal in a very compact prompt, and ask for a JSON observation {eyeContact, posture, smile, fidgeting, lighting, background, notes}. Keep results only in memory and store just the text summaries, never frames or video.
+- Show a permanent "Camera is on" indicator and the line "Your video is never saved."
+- Use observations to produce a Body Language score and tips at the end. Skip frames if rate-limited. If the camera is denied, continue voice-only with a friendly message.
+- Optional gentle on-screen nudge, max once per 60 seconds (e.g., "Try looking at the camera" with a small eye icon).
+
+=====================================================================
+10. AFTER-INTERVIEW REPORT (MISTAKE DETECTION + IMPROVEMENT TIPS)
+=====================================================================
+After "End Interview" or completing all questions, show a loading screen ("Your coach is reviewing your answers..."), then "Your Interview Report":
+- Header: overall score /100, star rating (kids see stars, a sticker and a badge; teens/adults also see numbers), a celebratory animation if improved vs the last attempt.
+- Score cards (0-10) with a one-line explanation each: Grammar, Vocabulary, Fluency, Pronunciation Clarity, Confidence, Answer Relevance and Structure, Body Language (video mode only), Time Management, Content Depth.
+- "Mistakes Found": for every detected issue list the student's ORIGINAL sentence (mistake highlighted in red), the CORRECTED sentence (in green), a one-line simple explanation, and a type tag (grammar, tense, word choice, article, preposition, filler, repetition, too short, off-topic, unclear). Kids' wording: "Let's polish this!". Include a "Hear it correctly" button that makes the avatar speak the corrected sentence.
+- Speaking stats: words per minute vs an ideal range, filler-word chart, pause count, average answer length, vocabulary variety.
+- Per-question review: question, the student's answer, a score, and a "Better Answer Example" at the student's level (a model answer), expandable.
+- "Your Improvement Tips": exactly 5 personalised, simple, actionable tips with a short practice exercise each (e.g., "Use the STAR method", "Replace 'um' with a calm pause", "Start with a one-sentence summary", "Look at the camera lens", "Learn 5 power words").
+- "Web Coach" summary: a friendly paragraph from the AI Web Agent covering strengths, weaknesses, and "what to practise tomorrow". Use Gemini with Google Search grounding where available to add current advice about the real interview styles of the student's target institute (IIT, IIM, NIT, ISB, Ivy-style etc.), and show the source links. If grounding is unavailable, use built-in tips and skip the sources.
+- Buttons: "Retry This Interview", "Practise My Weak Areas" (starts a short targeted mini-interview or drills), "Download Report (PDF)", "Share with Teacher" (marks the report visible to the admin), "Back to Home".
+- Evaluation JSON schema: { overallScore, scores:{grammar,vocabulary,fluency,clarity,confidence,relevance,bodyLanguage|null,timeManagement,depth}, mistakes:[{original,corrected,explanation,type,questionIndex}], fillerWords:{word:count}, wpm, pauses, strengths:[], weaknesses:[], tips:[{title,detail,exercise}], modelAnswers:[{question,answer}], coachSummary, nextPractice:[string] }. Validate, clamp scores to range, and fall back gracefully if fields are missing.
+- Scoring must be consistent: provide a rubric in /constants/rubrics.ts and include it in the evaluation prompt so scores are comparable across sessions. Be encouraging, honest, and specific; never insulting.
+
+=====================================================================
+11. DAILY QUIZ AND GAMIFICATION
+=====================================================================
+- "Daily Quiz": 10 questions per day covering grammar, vocabulary, sentence correction, synonyms/antonyms, idioms and phrases, fill-in-the-blank, and short reading comprehension, matched to the level. Generated by Gemini as structured JSON, cached per date + level so every student of that level sees the same quiz and no extra calls are spent. Include a built-in offline question bank of at least 60 questions as a fallback.
+- UI: one question per screen, 4 big option buttons (A/B/C/D), a timer ring (optional), instant friendly feedback with a short explanation, a progress bar, and confetti at the end with a score summary and "Review mistakes".
+- Streak counter 🔥 (resets after a missed day, with one "streak freeze" earnable), XP, levels, and badges: "First Interview", "7-Day Streak", "Grammar Hero", "Fluent Speaker", "Confidence Star", "Interview Ready", "Quiz Master", "Comeback Kid". Badge pop-up animations.
+- Assigned custom quizzes from the admin appear in a separate tab "From My Teacher" with due dates.
+- Quiz attempts saved through DataService with per-question correctness, used for weak-topic analysis.
+
+=====================================================================
+12. STUDENT PROGRESS DASHBOARD
+=====================================================================
+- Cards and charts: interview score over time (line), skill radar (Grammar, Vocabulary, Fluency, Clarity, Confidence, Structure, Body Language), quiz accuracy by topic (bars), streak calendar heatmap, total practice minutes, number of interviews, badges shelf, weekly goal ring (student sets the goal: e.g., 3 interviews/week), and recent history with a "View Report" button.
+- "Next Recommended Practice" card driven by the weakest skill (e.g., "Fix filler words: try a 5-question Self Introduction").
+- Compare current vs previous attempt with up/down arrows.
+- Simple, colourful, uncluttered; an empty state with a friendly "Do your first interview!" button.
+
+=====================================================================
+13. ADMIN / HOST PANEL (ADMIN ONLY)
+=====================================================================
+Left sidebar (or top tabs on mobile) with these pages:
+1. Overview: total students, active today/this week, interviews completed, average interview score, average quiz score, quizzes taken, a platform-wide trend chart, a skill-average radar, and a streak leaderboard.
+2. All Users Progress: a searchable, sortable, filterable table (name, level, goal institute, interviews, avg score, quiz accuracy, streak, last active, trend arrow). Clicking a row opens that student's full dashboard, their interview reports (read-only), and a "Send Encouragement" note that appears on the student's home screen.
+3. Best Performers: top 10 overall, top 3 per skill, "Student of the Week" highlight card with confetti, and "Most Improved". Export to CSV.
+4. Weak Areas Report: the most common mistake types, most-missed quiz topics, and the weakest skills across all students, with bar charts and suggested class-wide focus topics (AI-generated summary button "Summarise with AI").
+5. Custom Quiz Builder: a simple step-by-step form: title, level, topic, due date, audience (All / selected students / by level), then questions (question text, 4 options, correct answer, explanation, optional image URL). Buttons: Add Question, Duplicate, Delete, Reorder, Preview, Save Draft, Publish. Include "✨ AI Generate Questions": the admin types a topic and count, Gemini drafts questions, the admin edits and approves them. List existing quizzes with edit/delete, attempt counts, and average score per quiz, plus per-question difficulty stats.
+6. Custom Interview Questions: add/edit/delete questions with a level, type, and optional follow-ups and ideal-answer notes; toggle active.
+7. Reports Inbox: reports students shared with the teacher.
+8. Settings: toggle features (video mode, panel mode, Gemini Live), default interview length, model name, ADMIN_PASSCODE reminder, a data export (JSON/CSV), and "Reset demo data".
+- All admin pages have a date-range filter (7/30/90 days/all).
+
+=====================================================================
+14. DATA LAYER
+=====================================================================
+- Preferred: Firebase (Firestore + Authentication) through the AI Studio Firebase integration on the free Spark plan, so the admin truly sees all users' data. Collections: users, sessions, reports, quizzes, quizAttempts, customQuestions, notes, settings, dailyQuizCache.
+- Fallback: if Firebase is not connected, use localStorage with a clear banner "Demo Mode: data is stored only on this device". Seed realistic demo data on first run: 12 sample students across all 3 levels with 30 days of interview scores, quiz attempts, streaks, and badges, so the admin dashboards look full and charts work immediately. Mark seeded users with a "Demo" tag and offer "Clear demo data".
+- DataService exposes one clean async API: getUser, saveUser, listUsers, saveSession, getSessions, saveReport, listReports, saveQuiz, listQuizzes, saveAttempt, listAttempts, getDailyQuiz, saveDailyQuiz, add/list/updateCustomQuestions, settings get/set, export. Firestore security notes in the docs (students read/write their own data, admin reads all).
+- Handle offline gracefully: queue writes and retry.
+
+=====================================================================
+15. SAFETY, PRIVACY, ERRORS AND QUALITY
+=====================================================================
+- Child safety: age-appropriate AI output, enable Gemini safety settings at a strict level, filter or redirect unsafe topics gently, never collect more than a first name, no chat with strangers, no external links for kids except the grounded source links (shown only to College level and behind an "Open sources" button).
+- Privacy: video/frames never stored or uploaded anywhere except transiently to Gemini for observation; microphone audio isn't stored; show a privacy screen and the persistent camera indicator.
+- Errors handled with friendly messages and Retry buttons: mic/camera denied (explain how to enable it), no internet (offline banner), unsupported browser ("Use Chrome" tip), API failure/429 (backoff and a friendly wait message), invalid JSON from the model (repair/retry), Live API disconnect (auto-fallback). No crash on empty states.
+- Add an in-app "Help" page with simple pictures/steps: how to start an interview, how to allow the mic/camera, how to read your report.
+- Clean, commented, typed code; no unused dead code; small components; constants for all magic numbers.
+
+=====================================================================
+16. BUILD ORDER (complete each fully before the next)
+=====================================================================
+Phase 1: App shell, design system, onboarding, role login, routing, theme, global store, DataService with Firebase + localStorage fallback + demo seed data.
+Phase 2: Avatar engine (SVG, states, visemes, characters, panel avatars).
+Phase 3: Voice engine (Gemini Live + Web Speech fallback, captions, silence detection, WPM/fillers).
+Phase 4: Interview setup flow + live interview room + panel mode + adaptive questions + question banks + controls. (Most polish here.)
+Phase 5: Video engine (camera, frame sampling, observations, privacy UI).
+Phase 6: Report engine (evaluation JSON, mistakes view, scores, tips, Web Coach with grounding, PDF export, hear-it-correctly).
+Phase 7: Daily quiz, offline bank, streaks, XP, badges.
+Phase 8: Student dashboard and recommendations.
+Phase 9: Admin panel (overview, users, best performers, weak areas, quiz builder with AI generation, custom interview questions, reports inbox, settings, CSV export).
+Phase 10: Polish: accessibility audit, responsive checks, animations, error states, performance, microcopy, Help page, final cleanup.
+
+=====================================================================
+17. ACCEPTANCE CHECKLIST (verify and fix before finishing)
+=====================================================================
+[ ] The interview is the most prominent feature on Home and in navigation
+[ ] Setup takes 3 simple button steps; a mic/camera check precedes the interview
+[ ] The avatar speaks aloud, lip-syncs, blinks, reacts, listens, and shows all 5 states
+[ ] Panel mode shows 3 avatars with an active speaker highlight; single mode works
+[ ] Student speech shows a live transcript; typed fallback works; silence hint works
+[ ] Follow-up questions reference the student's real answer; difficulty adapts
+[ ] Voice works with Gemini Live and automatically falls back to Web Speech
+[ ] Video mode works, shows a camera indicator, is never stored; denied camera still works
+[ ] The report shows scores, red/green corrected mistakes with explanations, WPM, fillers, model answers, 5 personalised tips, and the Web Coach summary
+[ ] PDF export works; "Hear it correctly" works
+[ ] Daily quiz: 10 questions, cached per day, streak, XP, badges, confetti
+[ ] The student dashboard shows trend, radar, quiz accuracy, streak, goals, history
+[ ] The admin sees all users' progress, best performers, overall performance, weak areas, and can add/edit/publish custom quizzes (manual + AI-generated) and custom interview questions
+[ ] Demo mode with seed data works without Firebase; Firebase works when connected
+[ ] No paid API is used and no API key is exposed or requested from the user
+[ ] All main actions are big, labeled, simple buttons; Kids Mode is friendly with no negative wording
+[ ] Responsive on phone/tablet/laptop; keyboard and screen-reader accessible; dark/light modes work
+[ ] No console errors, no dead buttons, no placeholder text
+
+=====================================================================
+18. FINAL OUTPUT
+=====================================================================
+When finished, show: (1) a short "How to use" guide, (2) how to switch between Student and Admin and where to change ADMIN_PASSCODE, (3) how to connect Firebase and what Firestore rules to use, (4) known browser limitations (voice recognition works best in Chrome), and (5) the checklist above with a pass/fail mark for each item.
